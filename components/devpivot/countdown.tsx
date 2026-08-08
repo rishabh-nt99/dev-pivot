@@ -29,11 +29,20 @@ export function Countdown() {
     ? PREP_TARGET_DATE.getTime() - now
     : 0;
   const { days, hours, minutes, seconds } = formatRemaining(remaining);
+  const targetLabel = React.useMemo(
+    () =>
+      PREP_TARGET_DATE.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    []
+  );
 
   return (
     <div className="rounded-xl border border-border bg-card/80 p-4 shadow-sm transition-colors duration-75">
       <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        Days until Aug 1, 2026 (local)
+        {`Days until ${targetLabel} (local)`}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg bg-muted/50 px-3 py-2 text-center">

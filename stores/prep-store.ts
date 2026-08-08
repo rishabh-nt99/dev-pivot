@@ -23,27 +23,86 @@ export type PrepStore = PrepPersistedState & PrepActions;
 
 const buildInitial = (): PrepPersistedState => mergePrepState(undefined);
 const PREP_STATE_URL = "/api/prep-state";
+const LOCAL_FALLBACK_KEY = PREP_STORAGE_KEY;
+
+function readLocalFallback(): string | null {
+  try {
+    return window.localStorage.getItem(LOCAL_FALLBACK_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalFallback(value: string): void {
+  try {
+    window.localStorage.setItem(LOCAL_FALLBACK_KEY, value);
+  } catch {
+    // Ignore local storage write failures (private mode/quota).
+  }
+}
+
+function removeLocalFallback(): void {
+  try {
+    window.localStorage.removeItem(LOCAL_FALLBACK_KEY);
+  } catch {
+    // Ignore local storage delete failures.
+  }
+}
 
 const remoteStorage = {
   async getItem(_name: string): Promise<string | null> {
+    if (typeof window === "undefined") {
+      return null;
+    }
     try {
       const res = await fetch(PREP_STATE_URL, { cache: "no-store" });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        console.error("[prep-store] Failed to read remote state", res.status);
+        return readLocalFallback();
+      }
       const data = (await res.json()) as { value?: string | null };
-      return typeof data.value === "string" ? data.value : null;
-    } catch {
-      return null;
+      if (typeof data.value === "string") {
+        writeLocalFallback(data.value);
+        return data.value;
+      }
+      return readLocalFallback();
+    } catch (error) {
+      console.error("[prep-store] Remote read threw error", error);
+      return readLocalFallback();
     }
   },
   async setItem(_name: string, value: string): Promise<void> {
-    await fetch(PREP_STATE_URL, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ value }),
-    });
+    if (typeof window === "undefined") {
+      return;
+    }
+    // Keep local state durable even if remote API is unavailable.
+    writeLocalFallback(value);
+    try {
+      const res = await fetch(PREP_STATE_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value }),
+      });
+      if (!res.ok) {
+        console.error("[prep-store] Failed to save remote state", res.status);
+      }
+    } catch (error) {
+      console.error("[prep-store] Remote save threw error", error);
+    }
   },
   async removeItem(_name: string): Promise<void> {
-    await fetch(PREP_STATE_URL, { method: "DELETE" });
+    if (typeof window === "undefined") {
+      return;
+    }
+    removeLocalFallback();
+    try {
+      const res = await fetch(PREP_STATE_URL, { method: "DELETE" });
+      if (!res.ok) {
+        console.error("[prep-store] Failed to delete remote state", res.status);
+      }
+    } catch (error) {
+      console.error("[prep-store] Remote delete threw error", error);
+    }
   },
 };
 

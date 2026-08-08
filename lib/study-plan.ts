@@ -2,8 +2,19 @@ import { BLIND_75, PREP_TARGET_DATE, SENIOR_SYSTEM_DESIGN_TOPICS } from "@/lib/c
 import { IB_CHECKLIST_DEFINITIONS } from "@/lib/ib-items";
 import type { IbChecklistKey } from "@/lib/types";
 
-/** Inclusive start (local calendar) — adjust to align with your prep kickoff. */
-export const STUDY_PLAN_START_DATE = new Date(2026, 3, 7, 12, 0, 0, 0);
+/**
+ * Inclusive start (local calendar), derived from "today" when in the target year.
+ * Falls back to Jan 1 of target year if current year differs.
+ */
+function resolveStudyPlanStartDate(target: Date): Date {
+  const now = new Date();
+  if (now.getFullYear() === target.getFullYear() && now.getTime() <= target.getTime()) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+  }
+  return new Date(target.getFullYear(), 0, 1, 12, 0, 0, 0);
+}
+
+export const STUDY_PLAN_START_DATE = resolveStudyPlanStartDate(PREP_TARGET_DATE);
 
 export const WEEKDAY_EVENING_MINUTES = 90;
 export const WEEKEND_BLOCK_MINUTES = 240;
@@ -101,7 +112,7 @@ function weekdayShortLabel(day: Date): string {
   return day.toLocaleDateString("en-US", { weekday: "short" });
 }
 
-/** Human-readable range for a week slice (e.g. Apr 7 – Apr 13). */
+/** Human-readable range for a week slice (e.g. Jan 2 – Jan 8). */
 export function formatWeekRangeLabel(weekDays: StudyPlanDay[]): string {
   if (weekDays.length === 0) return "";
   const first = new Date(`${weekDays[0].dateKey}T12:00:00`);
@@ -110,7 +121,7 @@ export function formatWeekRangeLabel(weekDays: StudyPlanDay[]): string {
   return `${first.toLocaleDateString("en-US", opts)} – ${last.toLocaleDateString("en-US", opts)}`;
 }
 
-/** Calendar line for a single `YYYY-MM-DD` (e.g. Apr 7, 2026). */
+/** Calendar line for a single `YYYY-MM-DD` (e.g. Jan 2, 2030). */
 export function formatPlanCalendarDate(dateKey: string): string {
   const d = new Date(`${dateKey}T12:00:00`);
   return d.toLocaleDateString("en-US", {

@@ -11,8 +11,8 @@ import type {
 } from "@/lib/types";
 import { PREP_STORAGE_VERSION } from "@/lib/types";
 
-if (BLIND_75.length !== 75) {
-  throw new Error(`Blind 75 list must contain 75 problems, got ${BLIND_75.length}`);
+if (BLIND_75.length < 75) {
+  throw new Error(`DSA list must contain at least 75 problems, got ${BLIND_75.length}`);
 }
 
 function emptyDsaRow(): DsaProgressRow {

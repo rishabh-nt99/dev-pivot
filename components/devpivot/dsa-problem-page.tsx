@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { ArrowLeft, ChevronDown, ExternalLink } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
@@ -64,6 +64,7 @@ type Props = {
 };
 
 export function DsaProblemPage({ problem }: Props) {
+  const router = useRouter();
   const { status, setDsaStatus } = usePrepStore(
     useShallow((s) => ({
       status: s.dsa[problem.id]?.status ?? "not_started",
@@ -75,12 +76,38 @@ export function DsaProblemPage({ problem }: Props) {
   const hintData = React.useMemo(() => getDsaHint(problem.id), [problem.id]);
   const problemMd = study.problemMarkdown?.trim() ?? "";
   const solutionMd = study.solutionMarkdown?.trim() ?? "";
+  const [hasUnsavedWorkspace, setHasUnsavedWorkspace] = React.useState(false);
+  const saveWorkspaceRef = React.useRef<(() => void) | null>(null);
+
+  React.useEffect(() => {
+    if (!hasUnsavedWorkspace) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedWorkspace]);
+
+  const onBackToBoard = React.useCallback(() => {
+    if (!hasUnsavedWorkspace) {
+      router.push("/dsa");
+      return;
+    }
+    const shouldSave = window.confirm(
+      "You have unsaved workspace edits. Press OK to save before leaving, or Cancel to stay."
+    );
+    if (!shouldSave) return;
+    saveWorkspaceRef.current?.();
+    router.push("/dsa");
+  }, [hasUnsavedWorkspace, router]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          href="/dsa"
+        <button
+          type="button"
+          onClick={onBackToBoard}
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
             "inline-flex items-center gap-2"
@@ -88,7 +115,7 @@ export function DsaProblemPage({ problem }: Props) {
         >
           <ArrowLeft className="size-4" aria-hidden />
           Back to DSA board
-        </Link>
+        </button>
       </div>
 
       <section className="relative overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-sm before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-brand/35">
@@ -185,7 +212,13 @@ export function DsaProblemPage({ problem }: Props) {
         </Collapsible>
       </section>
 
-      <DsaSolutionEditor problemId={problem.id} />
+      <DsaSolutionEditor
+        problemId={problem.id}
+        onDirtyChange={setHasUnsavedWorkspace}
+        registerSaveHandler={(save) => {
+          saveWorkspaceRef.current = save;
+        }}
+      />
     </div>
   );
 }

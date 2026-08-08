@@ -542,6 +542,21 @@ export const BLIND_75: DsaProblem[] = [
     difficulty: "Medium",
     leetcodeUrl: LC("course-schedule-ii"),
   },
+  // Additional stock variants (2)
+  {
+    id: "b75-076",
+    title: "Best Time to Buy and Sell Stock II",
+    category: "Arrays",
+    difficulty: "Medium",
+    leetcodeUrl: LC("best-time-to-buy-and-sell-stock-ii"),
+  },
+  {
+    id: "b75-077",
+    title: "Best Time to Buy and Sell Stock III",
+    category: "Arrays",
+    difficulty: "Hard",
+    leetcodeUrl: LC("best-time-to-buy-and-sell-stock-iii"),
+  },
 ];
 
 export const READING_LIST_LINKS: ReadingListLink[] = [
@@ -567,5 +582,5 @@ export const READING_LIST_LINKS: ReadingListLink[] = [
   },
 ];
 
-/** Aug 1, 2026 at local midnight — home screen countdown target. */
-export const PREP_TARGET_DATE = new Date(2026, 7, 1, 0, 0, 0, 0);
+/** End of Dec 31, 2026 local time — home screen countdown target. */
+export const PREP_TARGET_DATE = new Date(2026, 11, 31, 23, 59, 59, 999);

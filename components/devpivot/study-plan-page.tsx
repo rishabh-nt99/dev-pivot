@@ -164,8 +164,8 @@ export function StudyPlanPage() {
               {formatDateKey(PREP_TARGET_DATE)}
             </span>
             . Weekdays emphasize one DSA problem plus a system design topic; weekends add depth
-            (three DSA, one SD, one IB checklist item). Blind 75 cycles after the first pass for
-            review weeks.
+            (three DSA, one SD, one IB checklist item). The core DSA set (including Stock II and
+            Stock III) cycles after the first pass for review weeks.
           </>
         }
       />
