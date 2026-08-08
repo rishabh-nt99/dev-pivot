@@ -7,7 +7,14 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const FILE_PATH = path.join(DATA_DIR, "prep-state.json");
 const BLOBS_STORE = "prep-state";
 const BLOBS_KEY = "state";
-const SHOULD_TRY_BLOBS = Boolean(process.env.NETLIFY || process.env.NETLIFY_LOCAL);
+const IS_READ_ONLY_SERVERLESS_FS = process.cwd().startsWith("/var/task");
+const SHOULD_TRY_BLOBS = Boolean(
+  process.env.NETLIFY ||
+    process.env.NETLIFY_LOCAL ||
+    process.env.CONTEXT ||
+    IS_READ_ONLY_SERVERLESS_FS
+);
+const CAN_USE_FILE_STORAGE = !IS_READ_ONLY_SERVERLESS_FS;
 
 async function ensureDir(): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
@@ -35,6 +42,9 @@ async function readState(): Promise<string | null> {
     } catch (error) {
       logError("Blob read failed", error);
     }
+  }
+  if (!CAN_USE_FILE_STORAGE) {
+    return null;
   }
   try {
     return await readFromFile();
@@ -70,11 +80,16 @@ export async function PUT(req: Request) {
       return NextResponse.json({ ok: true, storage: "blobs" });
     } catch (error) {
       logError("Blob write failed", error);
-      return NextResponse.json(
-        { error: "Blob storage write failed" },
-        { status: 500 }
-      );
+      if (!CAN_USE_FILE_STORAGE) {
+        return NextResponse.json(
+          { error: "Blob storage write failed and file storage is unavailable" },
+          { status: 500 }
+        );
+      }
     }
+  }
+  if (!CAN_USE_FILE_STORAGE) {
+    return NextResponse.json({ error: "File storage unavailable" }, { status: 500 });
   }
   try {
     await ensureDir();
@@ -94,11 +109,16 @@ export async function DELETE() {
       return NextResponse.json({ ok: true, storage: "blobs" });
     } catch (error) {
       logError("Blob delete failed", error);
-      return NextResponse.json(
-        { error: "Blob storage delete failed" },
-        { status: 500 }
-      );
+      if (!CAN_USE_FILE_STORAGE) {
+        return NextResponse.json(
+          { error: "Blob storage delete failed and file storage is unavailable" },
+          { status: 500 }
+        );
+      }
     }
+  }
+  if (!CAN_USE_FILE_STORAGE) {
+    return NextResponse.json({ error: "File storage unavailable" }, { status: 500 });
   }
   try {
     await fs.unlink(FILE_PATH);
